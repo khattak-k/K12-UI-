@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UI Tech Debt Tracker — Imge Studios</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0F1923;
+    --surface: #1A2A3E;
+    --surface-2: #213853;
+    --surface-3: #2C3E56;
+    --border: rgba(74,158,255,0.12);
+    --border-hover: rgba(74,158,255,0.3);
+    --fg: #F2F7FF;
+    --fg2: #8A9EBD;
+    --fg3: #596A7A;
+    --accent: #4A9EFF;
+    --green: #38D9A9;
+    --amber: #FFB432;
+    --red: #FF6B6B;
+    --purple: #B197FC;
+    --cyan: #66D9E8;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: 0.2s ease;
+  }
+
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Lexend', sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; }
+
+  /* ── Header ── */
+  .app-header {
+    padding: 20px 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .app-header .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .app-header .logo {
+    width: 36px; height: 36px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    color: #fff;
+  }
+  .app-header h1 { font-size: 18px; font-weight: 700; }
+  .app-header .doc-ref { font-size: 12px; color: var(--fg3); font-weight: 500; }
+  .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    display: flex;
+    gap: 12px;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(26,42,62,0.5);
+    flex-wrap: wrap;
+  }
+  .stat {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .stat .stat-num { font-weight: 700; font-size: 16px; }
+  .stat .stat-label { color: var(--fg3); font-size: 12px; }
+  .stat.open .stat-num { color: var(--red); }
+  .stat.progress .stat-num { color: var(--amber); }
+  .stat.done .stat-num { color: var(--green); }
+  .stat.p0 .stat-num { color: var(--red); }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 8px 18px;
+    border-radius: var(--radius-sm);
+    font-family: 'Lexend', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid;
+    transition: all var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover { background: #3A8EEF; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--fg2);
+    border-color: var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--border-hover); color: var(--fg); }
+  .btn-danger {
+    background: transparent;
+    color: var(--red);
+    border-color: rgba(255,80,80,0.2);
+  }
+  .btn-danger:hover { background: rgba(255,80,80,0.1); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  /* ── Board ── */
+  .board {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    padding: 24px 32px;
+    min-height: calc(100vh - 180px);
+  }
+
+  .column {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    min-height: 400px;
+  }
+  .column-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .column-header .col-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .column-header .col-count {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 24px;
+    text-align: center;
+  }
+  .col-open .col-count { background: rgba(255,80,80,0.15); color: var(--red); }
+  .col-progress .col-count { background: rgba(255,180,50,0.15); color: var(--amber); }
+  .col-done .col-count { background: rgba(56,217,169,0.15); color: var(--green); }
+  .col-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .col-open .col-dot { background: var(--red); }
+  .col-progress .col-dot { background: var(--amber); }
+  .col-done .col-dot { background: var(--green); }
+
+  .column-body {
+    flex: 1;
+    padding: 12px;
+    overflow-y: auto;
+    min-height: 100px;
+  }
+  .column-body.drag-over {
+    background: rgba(74,158,255,0.04);
+    outline: 2px dashed rgba(74,158,255,0.25);
+    outline-offset: -4px;
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+
+  /* ── Cards ── */
+  .debt-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-bottom: 10px;
+    cursor: grab;
+    transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+    position: relative;
+  }
+  .debt-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  }
+  .debt-card.dragging {
+    opacity: 0.5;
+    transform: rotate(2deg);
+  }
+  .debt-card .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .debt-card .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    flex: 1;
+  }
+  .debt-card .card-actions {
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+    transition: opacity var(--transition);
+    flex-shrink: 0;
+  }
+  .debt-card:hover .card-actions { opacity: 1; }
+  .card-action-btn {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    color: var(--fg3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: all var(--transition);
+  }
+  .card-action-btn:hover { background: rgba(74,158,255,0.1); color: var(--fg); }
+  .card-action-btn.delete:hover { background: rgba(255,80,80,0.1); color: var(--red); }
+
+  .debt-card .card-desc {
+    font-size: 13px;
+    color: var(--fg3);
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .tag {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  .tag-p0 { background: rgba(255,80,80,0.15); color: var(--red); }
+  .tag-p1 { background: rgba(255,180,50,0.15); color: var(--amber); }
+  .tag-p2 { background: rgba(74,158,255,0.12); color: var(--accent); }
+  .tag-token { background: rgba(56,217,169,0.1); color: var(--green); }
+  .tag-state { background: rgba(177,151,252,0.1); color: var(--purple); }
+  .tag-convention { background: rgba(102,217,232,0.1); color: var(--cyan); }
+  .tag-architecture { background: rgba(74,158,255,0.1); color: var(--accent); }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--fg3);
+  }
+  .card-source { opacity: 0.7; }
+  .card-date { opacity: 0.7; }
+
+  /* left border accent by priority */
+  .debt-card[data-priority="P0"] { border-left: 3px solid var(--red); }
+  .debt-card[data-priority="P1"] { border-left: 3px solid var(--amber); }
+  .debt-card[data-priority="P2"] { border-left: 3px solid var(--accent); }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: modalIn 0.25s ease;
+  }
+  @keyframes modalIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-header h3 { font-size: 18px; font-weight: 700; }
+  .modal-close {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--fg3);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all var(--transition);
+  }
+  .modal-close:hover { border-color: var(--border-hover); color: var(--fg); }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+
+  .form-group { margin-bottom: 18px; }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg2);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    width: 100%;
+    padding: 10px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--fg);
+    font-family: 'Lexend', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color var(--transition);
+  }
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus { border-color: var(--accent); }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .form-group select { cursor: pointer; }
+  .form-group select option { background: var(--bg); color: var(--fg); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* ── Reminder bar ── */
+  .reminder-bar {
+    padding: 10px 32px;
+    background: rgba(255,180,50,0.06);
+    border-bottom: 1px solid rgba(255,180,50,0.15);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--amber);
+    font-weight: 500;
+  }
+  .reminder-bar .dismiss {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--fg3);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+  }
+  .reminder-bar .dismiss:hover { color: var(--fg); }
+
+  /* ── Search ── */
+  .search-input {
+    padding: 7px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--fg);
+    font-family: 'Lexend', sans-serif;
+    font-size: 13px;
+    outline: none;
+    width: 200px;
+    transition: border-color var(--transition);
+  }
+  .search-input::placeholder { color: var(--fg3); }
+  .search-input:focus { border-color: var(--accent); }
+
+  /* ── Filter pills ── */
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 0 32px 0;
+    flex-wrap: wrap;
+  }
+  .filter-pill {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--fg3);
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .filter-pill:hover { border-color: var(--border-hover); color: var(--fg2); }
+  .filter-pill.active { background: rgba(74,158,255,0.12); border-color: var(--accent); color: var(--accent); }
+
+  /* ── Empty state ── */
+  .empty-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--fg3);
+    font-size: 13px;
+  }
+  .empty-state .empty-icon { font-size: 28px; margin-bottom: 8px; opacity: 0.5; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 2000;
+    transform: translateY(80px);
+    transition: transform 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); }
+  .toast.success { background: var(--green); color: #000; }
+  .toast.info { background: var(--accent); color: #fff; }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .board { grid-template-columns: 1fr; padding: 16px; }
+    .app-header, .stats-bar { padding-left: 16px; padding-right: 16px; }
+    .filter-bar { padding: 0 16px; }
+    .search-input { width: 150px; }
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(74,158,255,0.15); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="app-header">
+  <div class="brand">
+    <div class="logo">D</div>
+    <div>
+      <h1>UI Tech Debt Tracker</h1>
+      <div class="doc-ref">NB-SYS-UI-002 &mdash; Visual Language System</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <input type="text" class="search-input" id="searchInput" placeholder="Search items..." />
+    <button class="btn btn-ghost btn-sm" onclick="exportData()">Export JSON</button>
+    <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importInput').click()">Import</button>
+    <input type="file" id="importInput" accept=".json" style="display:none" onchange="importData(event)" />
+    <button class="btn btn-primary" onclick="openModal()">+ New Item</button>
+  </div>
+</header>
+
+<!-- Reminder bar -->
+<div class="reminder-bar" id="reminderBar" style="display:none;">
+  <span>&#9200;</span>
+  <span id="reminderText"></span>
+  <button class="dismiss" onclick="dismissReminder()">&times;</button>
+</div>
+
+<!-- Stats -->
+<div class="stats-bar" id="statsBar"></div>
+
+<!-- Filter bar -->
+<div class="filter-bar" style="padding-top:14px; padding-bottom:14px;">
+  <span style="font-size:12px; color:var(--fg3); font-weight:600; margin-right:4px;">FILTER:</span>
+  <div class="filter-pill active" data-filter="all" onclick="setFilter('all', this)">All</div>
+  <div class="filter-pill" data-filter="P0" onclick="setFilter('P0', this)">P0</div>
+  <div class="filter-pill" data-filter="P1" onclick="setFilter('P1', this)">P1</div>
+  <div class="filter-pill" data-filter="P2" onclick="setFilter('P2', this)">P2</div>
+  <span style="width:1px; height:20px; background:var(--border); margin:0 6px;"></span>
+  <div class="filter-pill" data-filter="Token" onclick="setFilter('Token', this)">Token</div>
+  <div class="filter-pill" data-filter="State" onclick="setFilter('State', this)">State</div>
+  <div class="filter-pill" data-filter="Convention" onclick="setFilter('Convention', this)">Convention</div>
+  <div class="filter-pill" data-filter="Architecture" onclick="setFilter('Architecture', this)">Architecture</div>
+</div>
+
+<!-- Board -->
+<div class="board" id="board">
+  <div class="column col-open">
+    <div class="column-header">
+      <div class="col-title"><span class="col-dot"></span> Open <span class="col-count" id="countOpen">0</span></div>
+    </div>
+    <div class="column-body" id="colOpen" data-status="open"
+      ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'open')"></div>
+  </div>
+  <div class="column col-progress">
+    <div class="column-header">
+      <div class="col-title"><span class="col-dot"></span> In Progress <span class="col-count" id="countProgress">0</span></div>
+    </div>
+    <div class="column-body" id="colProgress" data-status="progress"
+      ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'progress')"></div>
+  </div>
+  <div class="column col-done">
+    <div class="column-header">
+      <div class="col-title"><span class="col-dot"></span> Done <span class="col-count" id="countDone">0</span></div>
+    </div>
+    <div class="column-body" id="colDone" data-status="done"
+      ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, 'done')"></div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">New Debt Item</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Title *</label>
+        <input type="text" id="formTitle" placeholder="e.g. Extract hardcoded colors to ScriptableObject" />
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="formDesc" placeholder="What's wrong and where? (prefab path, script, line number)"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="formPriority">
+            <option value="P0">P0 — Blocks Consistency</option>
+            <option value="P1" selected>P1 — Causes Drift</option>
+            <option value="P2">P2 — Nice to Have</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="formType">
+            <option value="Architecture">Architecture</option>
+            <option value="Token" selected>Token</option>
+            <option value="State">State</option>
+            <option value="Convention">Convention</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Source</label>
+          <input type="text" id="formSource" placeholder="e.g. Doc Gap #1, Sprint review" />
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="formStatus">
+            <option value="open">Open</option>
+            <option value="progress">In Progress</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="formSubmit" onclick="saveItem()">Create Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+const STORAGE_KEY = 'imge_ui_debt_tracker';
+const REMINDER_KEY = 'imge_debt_reminder_dismissed';
+
+const DEFAULT_ITEMS = [
+  {
+    id: 'seed-1', title: 'Create shared ColorTheme ScriptableObject',
+    desc: 'Colors are hardcoded per-prefab (#141E2E, #213853, #2C6680, etc.). Extract all 9+ tokens into a single ColorTheme.asset that every prefab references.',
+    priority: 'P0', type: 'Architecture', source: 'Doc Gap #1', status: 'open',
+    created: '2026-03-23'
+  },
+  {
+    id: 'seed-2', title: 'Create TypographyTheme ScriptableObject',
+    desc: 'TMP styles exist but font weights (400-700) and size presets are not systematically enforced from a shared asset.',
+    priority: 'P0', type: 'Architecture', source: 'Doc Gap #2', status: 'open',
+    created: '2026-03-23'
+  },
+  {
+    id: 'seed-3', title: 'Define spacing & radius tokens',
+    desc: 'Padding and corner radii are authored per-prefab with no shared token system. Audit existing values, find the implicit grid, codify.',
+    priority: 'P1', type: 'Token', source: 'Doc Gap #3', status: 'open',
+    created: '2026-03-23'
+  },
+  {
+    id: 'seed-4', title: 'Add error/warning/success color tokens',
+    desc: 'Dialogs display plain text for errors. No semantic status colors defined. Propose desaturated red/amber/green that fit the blue-steel ramp.',
+    priority: 'P1', type: 'Token', source: 'Doc Gap #4', status: 'open',
+    created: '2026-03-23'
+  },
+  {
+    id: 'seed-5', title: 'Establish icon naming convention',
+    desc: 'Icons are per-tab Sprite fields with no naming system. Propose ico_{category}_{name}_{size} format and migrate existing sprites.',
+    priority: 'P1', type: 'Convention', source: 'Doc Gap #7', status: 'open',
+    created: '2026-03-23'
+  },
+  {
+    id: 'seed-6', title: 'Add disabled states for ProgressBar & SliderAndInput',
+    desc: 'Only Button_300 and SquaredButton have disabled states. ProgressBar and SliderAndInput need matching disabled visual treatment.',
+    priority: 'P2', type: 'State', source: 'Doc Gap #5', status: 'open',
+    created: '2026-03-23'
+  },
+  {
+    id: 'seed-7', title: 'Dark/light mode theming abstraction',
+    desc: 'Currently dark-only with no theming layer. Even if we stay dark, a thin abstraction future-proofs the system.',
+    priority: 'P2', type: 'Architecture', source: 'Doc Gap #6', status: 'open',
+    created: '2026-03-23'
+  },
+  {
+    id: 'seed-8', title: 'Resolve TBD items: Items usage, shop packs, heroes bg, eggs',
+    desc: 'Page 24 of NB-SYS-UI-002 has unfinished items: "Items usage — TBD", "Packs for shop page; Heroes background cards; Eggs". These are undefined and unimplementable.',
+    priority: 'P0', type: 'Convention', source: 'Doc Page 24', status: 'open',
+    created: '2026-03-23'
+  }
+];
+
+let items = [];
+let editingId = null;
+let activeFilter = 'all';
+let draggedId = null;
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+function init() {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) {
+    try { items = JSON.parse(stored); } catch(e) { items = [...DEFAULT_ITEMS]; }
+  } else {
+    items = [...DEFAULT_ITEMS];
+    save();
+  }
+  render();
+  checkReminders();
+
+  // search
+  document.getElementById('searchInput').addEventListener('input', render);
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+
+// ═══════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════
+function render() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+
+  const filtered = items.filter(item => {
+    const matchesFilter = activeFilter === 'all' ||
+      item.priority === activeFilter ||
+      item.type === activeFilter;
+    const matchesSearch = !search ||
+      item.title.toLowerCase().includes(search) ||
+      (item.desc && item.desc.toLowerCase().includes(search)) ||
+      (item.source && item.source.toLowerCase().includes(search));
+    return matchesFilter && matchesSearch;
+  });
+
+  const open = filtered.filter(i => i.status === 'open');
+  const progress = filtered.filter(i => i.status === 'progress');
+  const done = filtered.filter(i => i.status === 'done');
+
+  document.getElementById('colOpen').innerHTML = open.length ? open.map(cardHTML).join('') : emptyHTML('No open items');
+  document.getElementById('colProgress').innerHTML = progress.length ? progress.map(cardHTML).join('') : emptyHTML('Nothing in progress');
+  document.getElementById('colDone').innerHTML = done.length ? done.map(cardHTML).join('') : emptyHTML('Nothing completed yet');
+
+  document.getElementById('countOpen').textContent = open.length;
+  document.getElementById('countProgress').textContent = progress.length;
+  document.getElementById('countDone').textContent = done.length;
+
+  // Stats
+  const allOpen = items.filter(i => i.status === 'open').length;
+  const allProg = items.filter(i => i.status === 'progress').length;
+  const allDone = items.filter(i => i.status === 'done').length;
+  const p0Open = items.filter(i => i.priority === 'P0' && i.status !== 'done').length;
+
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat open"><span class="stat-num">${allOpen}</span><span class="stat-label">Open</span></div>
+    <div class="stat progress"><span class="stat-num">${allProg}</span><span class="stat-label">In Progress</span></div>
+    <div class="stat done"><span class="stat-num">${allDone}</span><span class="stat-label">Done</span></div>
+    <div class="stat p0"><span class="stat-num">${p0Open}</span><span class="stat-label">P0 Unresolved</span></div>
+    <div class="stat"><span class="stat-num">${items.length}</span><span class="stat-label">Total Items</span></div>
+  `;
+}
+
+function cardHTML(item) {
+  const priorityClass = 'tag-' + item.priority.toLowerCase();
+  const typeClass = 'tag-' + item.type.toLowerCase();
+  return `
+    <div class="debt-card" draggable="true" data-id="${item.id}" data-priority="${item.priority}"
+      ondragstart="handleDragStart(event)" ondragend="handleDragEnd(event)">
+      <div class="card-top">
+        <div class="card-title">${esc(item.title)}</div>
+        <div class="card-actions">
+          <button class="card-action-btn" onclick="editItem('${item.id}')" title="Edit">&#9998;</button>
+          <button class="card-action-btn delete" onclick="deleteItem('${item.id}')" title="Delete">&times;</button>
+        </div>
+      </div>
+      ${item.desc ? `<div class="card-desc">${esc(item.desc)}</div>` : ''}
+      <div class="card-tags">
+        <span class="tag ${priorityClass}">${item.priority}</span>
+        <span class="tag ${typeClass}">${item.type}</span>
+      </div>
+      <div class="card-footer">
+        <span class="card-source">${item.source ? esc(item.source) : ''}</span>
+        <span class="card-date">${item.created || ''}</span>
+      </div>
+    </div>
+  `;
+}
+
+function emptyHTML(text) {
+  return `<div class="empty-state"><div class="empty-icon">&#9744;</div>${text}</div>`;
+}
+
+function esc(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ═══════════════════════════════════════
+// DRAG & DROP
+// ═══════════════════════════════════════
+function handleDragStart(e) {
+  draggedId = e.target.closest('.debt-card').dataset.id;
+  e.target.closest('.debt-card').classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function handleDragEnd(e) {
+  e.target.closest('.debt-card')?.classList.remove('dragging');
+  document.querySelectorAll('.column-body').forEach(c => c.classList.remove('drag-over'));
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  e.currentTarget.classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+
+function handleDrop(e, newStatus) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (!draggedId) return;
+  const item = items.find(i => i.id === draggedId);
+  if (item && item.status !== newStatus) {
+    item.status = newStatus;
+    save();
+    render();
+    showToast(newStatus === 'done' ? 'Marked as done!' : `Moved to ${newStatus === 'progress' ? 'In Progress' : 'Open'}`, newStatus === 'done' ? 'success' : 'info');
+  }
+  draggedId = null;
+}
+
+// ═══════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════
+function openModal(id) {
+  editingId = id || null;
+  const modal = document.getElementById('modalOverlay');
+  document.getElementById('modalTitle').textContent = id ? 'Edit Item' : 'New Debt Item';
+  document.getElementById('formSubmit').textContent = id ? 'Save Changes' : 'Create Item';
+
+  if (id) {
+    const item = items.find(i => i.id === id);
+    document.getElementById('formTitle').value = item.title;
+    document.getElementById('formDesc').value = item.desc || '';
+    document.getElementById('formPriority').value = item.priority;
+    document.getElementById('formType').value = item.type;
+    document.getElementById('formSource').value = item.source || '';
+    document.getElementById('formStatus').value = item.status;
+  } else {
+    document.getElementById('formTitle').value = '';
+    document.getElementById('formDesc').value = '';
+    document.getElementById('formPriority').value = 'P1';
+    document.getElementById('formType').value = 'Token';
+    document.getElementById('formSource').value = '';
+    document.getElementById('formStatus').value = 'open';
+  }
+
+  modal.classList.add('open');
+  setTimeout(() => document.getElementById('formTitle').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingId = null;
+}
+
+function saveItem() {
+  const title = document.getElementById('formTitle').value.trim();
+  if (!title) { document.getElementById('formTitle').style.borderColor = 'var(--red)'; return; }
+
+  const data = {
+    title,
+    desc: document.getElementById('formDesc').value.trim(),
+    priority: document.getElementById('formPriority').value,
+    type: document.getElementById('formType').value,
+    source: document.getElementById('formSource').value.trim(),
+    status: document.getElementById('formStatus').value,
+  };
+
+  if (editingId) {
+    const item = items.find(i => i.id === editingId);
+    Object.assign(item, data);
+    showToast('Item updated', 'info');
+  } else {
+    data.id = 'item-' + Date.now();
+    data.created = new Date().toISOString().split('T')[0];
+    items.push(data);
+    showToast('Item created!', 'success');
+  }
+
+  save();
+  render();
+  closeModal();
+}
+
+function editItem(id) { openModal(id); }
+
+function deleteItem(id) {
+  if (!confirm('Delete this debt item?')) return;
+  items = items.filter(i => i.id !== id);
+  save();
+  render();
+  showToast('Item deleted', 'info');
+}
+
+// ═══════════════════════════════════════
+// FILTERS
+// ═══════════════════════════════════════
+function setFilter(filter, el) {
+  activeFilter = filter;
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+// ═══════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════
+function exportData() {
+  const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ui-debt-tracker-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  showToast('Exported!', 'success');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (Array.isArray(imported)) {
+        // merge: add items that don't exist by id
+        const existingIds = new Set(items.map(i => i.id));
+        let added = 0;
+        imported.forEach(item => {
+          if (!existingIds.has(item.id)) {
+            items.push(item);
+            added++;
+          }
+        });
+        save();
+        render();
+        showToast(`Imported ${added} new items`, 'success');
+      }
+    } catch(err) {
+      showToast('Invalid JSON file', 'info');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ═══════════════════════════════════════
+// REMINDERS
+// ═══════════════════════════════════════
+function checkReminders() {
+  const dismissed = localStorage.getItem(REMINDER_KEY);
+  const today = new Date();
+  const dayOfWeek = today.getDay(); // 0=Sun, 1=Mon
+  const dayOfMonth = today.getDate();
+
+  let msg = null;
+
+  // Weekly triage reminder (Monday)
+  if (dayOfWeek === 1) {
+    const p0Count = items.filter(i => i.priority === 'P0' && i.status !== 'done').length;
+    msg = `Weekly triage day! ${p0Count} P0 items unresolved. Review the board and assign top 2-3 items to this sprint.`;
+  }
+
+  // Monthly audit reminder (1st of month)
+  if (dayOfMonth === 1) {
+    msg = `Monthly audit time! Walk through the running game on a real device and compare against NB-SYS-UI-002. Log any new drift as debt items.`;
+  }
+
+  if (msg && dismissed !== today.toISOString().split('T')[0]) {
+    document.getElementById('reminderBar').style.display = 'flex';
+    document.getElementById('reminderText').textContent = msg;
+  }
+}
+
+function dismissReminder() {
+  document.getElementById('reminderBar').style.display = 'none';
+  localStorage.setItem(REMINDER_KEY, new Date().toISOString().split('T')[0]);
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+function showToast(msg, type = 'info') {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = `toast ${type} show`;
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ═══════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'n' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') {
+    e.preventDefault();
+    openModal();
+  }
+});
+
+// Boot
+init();
+</script>
+</body>
+</html>
